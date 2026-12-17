@@ -1,0 +1,12 @@
+# admin бачить і робить усе
+user admin
+topic readwrite #
+
+# датчик лише пише свою температуру
+user sensor
+topic write home/sensor/#
+
+# виконавчий пристрій (лампа): читає команди, пише свій стан
+user lamp
+topic read  home/lamp/set
+topic write home/lamp/state
