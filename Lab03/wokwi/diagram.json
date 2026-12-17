@@ -1,0 +1,111 @@
+{
+ "version": 1,
+ "author": "Yulia (Lab sim)",
+ "editor": "wokwi",
+ "parts": [
+  {
+   "id": "esp",
+   "type": "board-esp32-devkit-c-v4",
+   "top": 0,
+   "left": 0,
+   "attrs": {}
+  },
+  {
+   "id": "bme",
+   "type": "board-bme280",
+   "left": -260,
+   "top": -40,
+   "attrs": {}
+  },
+  {
+   "id": "pMq",
+   "type": "wokwi-potentiometer",
+   "left": 150,
+   "top": 60,
+   "attrs": {
+    "value": "512"
+   }
+  },
+  {
+   "id": "pWind",
+   "type": "wokwi-potentiometer",
+   "left": 150,
+   "top": 160,
+   "attrs": {
+    "value": "512"
+   }
+  }
+ ],
+ "connections": [
+  [
+   "bme:VCC",
+   "esp:3V3",
+   "red",
+   []
+  ],
+  [
+   "bme:GND",
+   "esp:GND.1",
+   "black",
+   []
+  ],
+  [
+   "bme:SDA",
+   "esp:21",
+   "blue",
+   []
+  ],
+  [
+   "bme:SCL",
+   "esp:22",
+   "purple",
+   []
+  ],
+  [
+   "pMq:VCC",
+   "esp:3V3",
+   "red",
+   []
+  ],
+  [
+   "pMq:GND",
+   "esp:GND.1",
+   "black",
+   []
+  ],
+  [
+   "pMq:SIG",
+   "esp:35",
+   "orange",
+   []
+  ],
+  [
+   "pWind:VCC",
+   "esp:3V3",
+   "red",
+   []
+  ],
+  [
+   "pWind:GND",
+   "esp:GND.1",
+   "black",
+   []
+  ],
+  [
+   "pWind:SIG",
+   "esp:34",
+   "orange",
+   []
+  ],
+  [
+   "esp:TX",
+   "$serialMonitor:RX",
+   ""
+  ],
+  [
+   "esp:RX",
+   "$serialMonitor:TX",
+   ""
+  ]
+ ]
+}

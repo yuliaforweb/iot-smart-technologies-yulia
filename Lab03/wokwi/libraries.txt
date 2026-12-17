@@ -1,0 +1,6 @@
+Adafruit BME280 Library
+Adafruit Unified Sensor
+Adafruit BusIO
+BH1750
+MQTT
+ArduinoJson
