@@ -1,0 +1,6 @@
+PubSubClient
+DHT sensor library
+BH1750
+OneWire
+DallasTemperature
+ESP32Servo
