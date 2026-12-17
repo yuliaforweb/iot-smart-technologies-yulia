@@ -1,0 +1,46 @@
+// ---- групи ----
+Group SmartHome  "Розумний будинок" <house>
+Group Lights     "Освітлення"  <lightbulb>  (SmartHome)
+Group Climate    "Клімат"      <heating>    (SmartHome)
+Group Sensors    "Датчики"     <motion>     (SmartHome)
+Group Appliances "Прилади"     <poweroutlet>(SmartHome)
+
+Group LivingRoom "Вітальня" <sofa>    (SmartHome)
+Group Bedroom    "Спальня"  <bedroom> (SmartHome)
+Group Kitchen    "Кухня"    <kitchen> (SmartHome)
+
+// ---- освітлення ----
+Switch LivingRoomLight      "Світло у вітальні [%s]"     <lightbulb> (Lights, LivingRoom) { channel="mqtt:topic:localBroker:living_room_light:power" }
+Dimmer LivingRoomBrightness "Яскравість вітальні [%d %%]" <slider>   (Lights, LivingRoom) { channel="mqtt:topic:localBroker:living_room_light:brightness" }
+Switch BedroomLight         "Світло у спальні [%s]"      <lightbulb> (Lights, Bedroom)    { channel="mqtt:topic:localBroker:bedroom_light:power" }
+Dimmer BedroomBrightness    "Яскравість спальні [%d %%]"  <slider>   (Lights, Bedroom)    { channel="mqtt:topic:localBroker:bedroom_light:brightness" }
+Switch KitchenLight         "Світло на кухні [%s]"       <lightbulb> (Lights, Kitchen)    { channel="mqtt:topic:localBroker:kitchen_light:power" }
+Dimmer KitchenBrightness    "Яскравість кухні [%d %%]"    <slider>   (Lights, Kitchen)    { channel="mqtt:topic:localBroker:kitchen_light:brightness" }
+
+// димер кухні
+Switch KitchenDimmerPower   "Димер кухні [%s]"           <lightbulb> (Lights, Kitchen)    { channel="mqtt:topic:localBroker:kitchen_dimmer:power" }
+Dimmer KitchenDimmerLevel   "Димер кухні, рівень [%d %%]" <slider>   (Lights, Kitchen)    { channel="mqtt:topic:localBroker:kitchen_dimmer:level" }
+
+// ---- клімат ----
+Number CurrentTemperature "Поточна температура [%.1f °C]" <temperature> (Climate, LivingRoom) { channel="mqtt:topic:localBroker:thermostat:current_temp" }
+Number TargetTemperature  "Цільова температура [%.1f °C]" <temperature> (Climate, LivingRoom) { channel="mqtt:topic:localBroker:thermostat:target_temp" }
+Switch Heating            "Обігрів [%s]"                  <heating>     (Climate, LivingRoom) { channel="mqtt:topic:localBroker:thermostat:heating" }
+Number OutdoorTemperature "Надворі [%.1f °C]"             <temperature> (Climate)             { channel="http:url:weather:outdoor" }
+
+// ---- датчики ----
+Switch  MotionDetector "Датчик руху [%s]"  <motion> (Sensors) { channel="mqtt:topic:localBroker:motion_sensor:motion" }
+Contact DoorSensor     "Датчик дверей [%s]" <door>  (Sensors) { channel="mqtt:topic:localBroker:door_sensor:state" }
+
+// ---- прилади ----
+Switch SmartSocket       "Розумна розетка [%s]"        <poweroutlet> (Appliances, Kitchen) { channel="mqtt:topic:localBroker:smart_socket:power" }
+Number SocketConsumption "Споживання розетки [%.0f Вт]" <energy>      (Appliances, Kitchen) { channel="mqtt:topic:localBroker:smart_socket:consumption" }
+
+// ---- віртуальні ----
+Switch   AllLights    "Все освітлення [%s]"     <lightbulb> (SmartHome)
+String   HomeMode     "Режим будинку [%s]"      <house>     (SmartHome)
+String   SceneMode    "Сценарій [%s]"           <scene>     (SmartHome)
+Switch   ScenePinned "Сценарій тримається [%s]" <scene> (SmartHome)
+Number   ComfortIndex "Індекс комфорту [%.1f]"  <line>      (SmartHome)
+DateTime LastActivity "Остання активність [%1$td.%1$tm.%1$tY %1$tH:%1$tM]" <clock> (SmartHome)
+Number   EnergyKwh    "Спожито розеткою [%.3f кВт·год]" <energy> (Appliances)
+Number   EnergyCost   "Вартість [%.2f грн]"             <energy> (Appliances)

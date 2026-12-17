@@ -1,0 +1,55 @@
+sitemap demo label="Розумний будинок" {
+
+    Frame label="Огляд" {
+        Text item=HomeMode icon="house"
+        Text item=SceneMode
+        Text item=ComfortIndex icon="line"
+        Text item=CurrentTemperature icon="temperature"
+        Text item=OutdoorTemperature icon="temperature"
+        Text item=LastActivity icon="clock"
+    }
+
+    Frame label="Швидкі дії" {
+        Switch item=AllLights
+        Setpoint item=TargetTemperature minValue=16 maxValue=26 step=0.5
+        Switch item=SmartSocket
+        Selection item=SceneMode mappings=[MORNING="Ранок", DAY="День", EVENING="Вечір", NIGHT="Ніч"]
+    }
+
+    Frame label="Освітлення за кімнатами" {
+        Text label="Вітальня" icon="sofa" {
+            Switch item=LivingRoomLight
+            Slider item=LivingRoomBrightness
+        }
+        Text label="Спальня" icon="bedroom" {
+            Switch item=BedroomLight
+            Slider item=BedroomBrightness
+        }
+        Text label="Кухня" icon="kitchen" {
+            Switch item=KitchenLight
+            Slider item=KitchenBrightness
+            Switch item=KitchenDimmerPower
+            Slider item=KitchenDimmerLevel
+        }
+    }
+
+    Frame label="Клімат" {
+        Text item=CurrentTemperature
+        Setpoint item=TargetTemperature minValue=16 maxValue=26 step=0.5
+        Switch item=Heating
+        Text item=ComfortIndex
+    }
+
+    Frame label="Датчики" {
+        Switch item=MotionDetector
+        Text item=DoorSensor
+        Text item=LastActivity
+    }
+
+    Frame label="Енергія" {
+        Switch item=SmartSocket
+        Text item=SocketConsumption
+        Text item=EnergyKwh
+        Text item=EnergyCost
+    }
+}
