@@ -1,0 +1,46 @@
+// Самоперевірка: пишемо PASS/FAIL по кожному протоколу в лог.
+// Запуск: SystemCommand = RUN_TESTS (з sitemap або з консолі).
+
+rule "Тести: запуск"
+when
+    Item SystemCommand received command RUN_TESTS
+then
+    logInfo("Tests", "=== початок ===")
+    var failed = 0
+
+    // MQTT: дані приходять числами, статус online
+    if (MqttTemp.state instanceof Number && MqttHum.state instanceof Number && MqttPress.state instanceof Number && MqttStatus.state.toString == "online") {
+        logInfo("Tests", "MQTT: PASS")
+    } else { logWarn("Tests", "MQTT: FAIL (стан: {})", MqttTemp.state); failed = failed + 1 }
+
+    // HTTP: статус ok і є температура
+    if (ApiTemp.state instanceof Number && ApiStatus.state.toString == "ok") {
+        logInfo("Tests", "HTTP: PASS")
+    } else { logWarn("Tests", "HTTP: FAIL (статус: {})", ApiStatus.state); failed = failed + 1 }
+
+    // BLE: є температура, батарея в межах 0..100, RSSI маяка в межах -90..-35
+    var bleOk = BleTemp.state instanceof Number && BleBattery.state instanceof Number && BeaconRssi.state instanceof Number
+    if (bleOk) {
+        val b = (BleBattery.state as Number).doubleValue
+        val r = (BeaconRssi.state as Number).doubleValue
+        bleOk = b >= 0 && b <= 100 && r >= -90 && r <= -35
+    }
+    if (bleOk) logInfo("Tests", "BLE: PASS") else { logWarn("Tests", "BLE: FAIL"); failed = failed + 1 }
+
+    // узгодженість: розкид між протоколами не більше 3 градусів
+    if (TempSpread.state instanceof Number && (TempSpread.state as Number).doubleValue <= 3.0) {
+        logInfo("Tests", "Узгодженість: PASS")
+    } else { logWarn("Tests", "Узгодженість: FAIL (розкид {})", TempSpread.state); failed = failed + 1 }
+
+    if (failed == 0) TestResult.postUpdate("усе пройшло") else TestResult.postUpdate("збоїв: " + failed)
+    logInfo("Tests", "=== кінець, збоїв {} ===", failed)
+end
+
+rule "Тести: скидання"
+when
+    Item SystemCommand received command RESET
+then
+    EmulationOn.postUpdate(OFF)
+    EmulationOn.postUpdate(ON)
+    TestResult.postUpdate("не запускались")
+end

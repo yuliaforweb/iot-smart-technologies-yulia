@@ -1,0 +1,66 @@
+// Порівняння трьох протоколів між собою і облік активності.
+
+var long mqttCnt = 0
+var long apiCnt = 0
+var long bleCnt = 0
+
+rule "Облік: MQTT"
+when Item MqttTemp received update
+then mqttCnt = mqttCnt + 1
+end
+
+rule "Облік: HTTP"
+when Item ApiTemp received update
+then apiCnt = apiCnt + 1
+end
+
+rule "Облік: BLE"
+when Item BleTemp received update
+then bleCnt = bleCnt + 1
+end
+
+rule "Аналітика: середнє і розкид температури"
+when
+    Item MqttTemp changed or
+    Item ApiTemp changed or
+    Item BleTemp changed
+then
+    val vals = newArrayList()
+    if (MqttTemp.state instanceof Number) vals.add((MqttTemp.state as Number).doubleValue)
+    if (ApiTemp.state instanceof Number) vals.add((ApiTemp.state as Number).doubleValue)
+    if (BleTemp.state instanceof Number) vals.add((BleTemp.state as Number).doubleValue)
+    if (vals.size < 2) return;
+
+    var sum = 0.0
+    var mn = vals.get(0)
+    var mx = vals.get(0)
+    for (v : vals) {
+        val d = v
+        sum = sum + d
+        if (d < mn) mn = d
+        if (d > mx) mx = d
+    }
+    AvgTemp.postUpdate(sum / vals.size)
+    TempSpread.postUpdate(mx - mn)
+    if (mx - mn > 2.0) logWarn("Analytics", "Протоколи розходяться на {} градусів", mx - mn)
+end
+
+rule "Аналітика: активність протоколів щохвилини"
+when
+    Time cron "0 * * * * ?"
+then
+    MqttMsgs.postUpdate(mqttCnt)
+    ApiMsgs.postUpdate(apiCnt)
+    BleMsgs.postUpdate(bleCnt)
+
+    var active = ""
+    if (mqttCnt > 0) active = active + "MQTT "
+    if (apiCnt > 0) active = active + "HTTP "
+    if (bleCnt > 0) active = active + "BLE"
+    if (active == "") active = "жодного"
+    ActiveProtocols.postUpdate(active.trim)
+    logInfo("Analytics", "За хвилину: MQTT {}, HTTP {}, BLE {}", mqttCnt, apiCnt, bleCnt)
+    mqttCnt = 0
+    apiCnt = 0
+    bleCnt = 0
+end

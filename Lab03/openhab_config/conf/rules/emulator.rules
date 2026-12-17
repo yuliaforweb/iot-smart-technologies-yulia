@@ -1,0 +1,78 @@
+// Емулятор: самі генеруємо дані, яких без плати немає.
+// MQTT кожні 30 с, BLE кожні 25 с, HTTP живе в окремому контейнері (emulator/rest_stub.py).
+
+import java.util.Random
+
+var Random rnd = new Random()
+var double baseTemp = 18.0
+var double blePhase = 0.0
+var double batt = 100.0
+var double beaconRssi = -55.0
+
+rule "Емулятор MQTT: погода"
+when
+    Time cron "0/30 * * * * ?"
+then
+    if (EmulationOn.state == OFF) return;
+    val mqtt = getActions("mqtt", "mqtt:broker:wx")
+
+    // "справжня" температура задана синусоїдою від астрономічного часу з періодом близько 3 год.
+    // Така сама формула стоїть у emulator/rest_stub.py, тому протоколи розходяться лише на шум.
+    baseTemp = 18 + 6 * Math.sin(now.toEpochSecond / 1800.0) + (rnd.nextDouble - 0.5) * 0.4
+    val hum = 80 - baseTemp * 1.5 + rnd.nextInt(5)             // вологість зворотна до температури
+    val press = 1013 + 6 * Math.sin(now.getMinute / 60.0 * 6.28) // повільні коливання тиску
+    val rssi = -30 - rnd.nextInt(41)                           // від -30 до -70 dBm
+
+    mqtt.publishMQTT("weather_station/sensors/temperature", String::format("{\"value\": %.1f}", baseTemp), true)
+    mqtt.publishMQTT("weather_station/sensors/humidity", String::format("{\"value\": %.0f}", hum), true)
+    mqtt.publishMQTT("weather_station/sensors/pressure", String::format("{\"value\": %.1f}", press), true)
+    mqtt.publishMQTT("weather_station/status/rssi", rssi.toString, true)
+    mqtt.publishMQTT("weather_station/status/online", "online", true)
+    logInfo("EmuMQTT", "T={} H={} P={} RSSI={}", baseTemp, hum, press, rssi)
+end
+
+rule "Емулятор MQTT: ехо станів пристроїв"
+when
+    Item LampPower received command or
+    Item LampBright received command or
+    Item FanSpeed received command
+then
+    // справжній пристрій відповів би у свій state-топік; тут це робить правило
+    val mqtt = getActions("mqtt", "mqtt:broker:wx")
+    if (triggeringItemName == "LampPower") mqtt.publishMQTT("weather_station/devices/lamp/state", receivedCommand.toString, true)
+    if (triggeringItemName == "LampBright") mqtt.publishMQTT("weather_station/devices/lamp/brightness", receivedCommand.toString, true)
+    if (triggeringItemName == "FanSpeed") mqtt.publishMQTT("weather_station/devices/fan/speed", receivedCommand.toString, true)
+end
+
+rule "Емулятор BLE: вузол і маяк"
+when
+    Time cron "0/25 * * * * ?"
+then
+    if (EmulationOn.state == OFF) return;
+    // BLE-вузол віддає значення з невеликим відхиленням від "справжніх"
+    blePhase = blePhase + 0.4
+    BleTemp.postUpdate(baseTemp + Math.sin(blePhase) * 0.3)
+    BleHum.postUpdate(70 - baseTemp * 1.4 + Math.cos(blePhase))
+
+    // батарея розряджається, на 5 % інколи "підзаряджається" від сонця
+    batt = Math.max(0.0, batt - 0.05)
+    if (rnd.nextInt(100) < 2) batt = Math.min(100.0, batt + 5)
+    BleBattery.postUpdate(batt.intValue)
+
+    // RSSI маяка: випадкове блукання в межах -90..-35
+    beaconRssi = Math.max(-90.0, Math.min(-35.0, beaconRssi + (rnd.nextDouble - 0.5) * 8))
+    BeaconRssi.postUpdate(beaconRssi.intValue)
+    BleRssi.postUpdate(-45 - rnd.nextInt(25))
+
+    if (beaconRssi > -55) BeaconProximity.postUpdate("біля")
+    else if (beaconRssi > -75) BeaconProximity.postUpdate("поруч")
+    else BeaconProximity.postUpdate("далеко")
+end
+
+rule "Емулятор: старт"
+when
+    System started
+then
+    EmulationOn.postUpdate(ON)
+    TestResult.postUpdate("не запускались")
+end

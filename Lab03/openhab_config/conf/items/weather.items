@@ -1,0 +1,42 @@
+// Іменування: <Протокол><Величина>. Групи: gWeather, gDevices, gStatus, gSignal.
+Group gWeather "Погодні датчики" <line>
+Group gDevices "Розумні пристрої" <switch>
+Group gStatus  "Стан системи"     <network>
+Group gSignal  "Якість сигналу"   <signal>
+
+// --- MQTT ---
+Number:Temperature   MqttTemp  "MQTT температура [%.1f %unit%]" (gWeather) { channel="mqtt:topic:wx:sensors:temperature" }
+Number:Dimensionless MqttHum   "MQTT вологість [%.0f %unit%]"   (gWeather) { channel="mqtt:topic:wx:sensors:humidity", unit="%" }
+Number:Pressure      MqttPress "MQTT тиск [%.1f %unit%]"        (gWeather) { channel="mqtt:topic:wx:sensors:pressure", unit="hPa" }
+Number               MqttRssi  "MQTT RSSI [%d dBm]"             (gSignal)  { channel="mqtt:topic:wx:sensors:rssi" }
+String               MqttStatus "MQTT статус [%s]"              (gStatus)  { channel="mqtt:topic:wx:sensors:online" }
+Switch               LampPower "Лампа [%s]"                     (gDevices) { channel="mqtt:topic:wx:devices:lamp_power" }
+Dimmer               LampBright "Яскравість [%d %%]"            (gDevices) { channel="mqtt:topic:wx:devices:lamp_bright" }
+Dimmer               FanSpeed  "Вентилятор [%d %%]"             (gDevices) { channel="mqtt:topic:wx:devices:fan" }
+String               SystemCommand "Команда"                    { channel="mqtt:topic:wx:devices:cmd" }
+
+// --- HTTP ---
+Number:Temperature   ApiTemp   "HTTP температура [%.1f %unit%]" (gWeather) { channel="http:url:api:temperature" }
+Number:Dimensionless ApiHum    "HTTP вологість [%.0f %unit%]"   (gWeather) { channel="http:url:api:humidity", unit="%" }
+Number:Speed         ApiWind   "HTTP вітер [%.1f %unit%]"       (gWeather) { channel="http:url:api:wind", unit="m/s" }
+String               ApiStatus "HTTP статус [%s]"               (gStatus)  { channel="http:url:api:status" }
+Number               ApiDevices "Пристроїв у API [%d]"          (gStatus)  { channel="http:url:api:devices" }
+Number               ApiLatency "Затримка API [%d мс]"          (gSignal)  { channel="http:url:api:latency" }
+
+// --- BLE (значення пише rule-емулятор, Thing без адаптера OFFLINE) ---
+Number:Temperature   BleTemp   "BLE температура [%.1f %unit%]"  (gWeather)
+Number:Dimensionless BleHum    "BLE вологість [%.0f %unit%]"    (gWeather)
+Number               BleBattery "BLE батарея [%d %%]"           (gStatus)
+Number               BleRssi   "BLE RSSI [%d dBm]"              (gSignal)
+Number               BeaconRssi "Маяк RSSI [%d dBm]"            (gSignal)
+String               BeaconProximity "Відстань до маяка [%s]"   (gStatus)
+
+// --- аналітика (рахують rules) ---
+Number AvgTemp      "Середня температура [%.1f °C]"
+Number TempSpread   "Розкид між протоколами [%.1f °C]"
+String ActiveProtocols "Активні протоколи [%s]"
+Number MqttMsgs     "MQTT оновлень за хв [%d]"
+Number ApiMsgs      "HTTP оновлень за хв [%d]"
+Number BleMsgs      "BLE оновлень за хв [%d]"
+Switch EmulationOn  "Емуляція [%s]"
+String TestResult   "Результат тестів [%s]"

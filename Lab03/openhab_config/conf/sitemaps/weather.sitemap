@@ -1,0 +1,32 @@
+sitemap weather label="Метеостанція: три протоколи" {
+    Frame label="Показання" {
+        Text item=MqttTemp
+        Text item=ApiTemp
+        Text item=BleTemp
+        Text item=AvgTemp
+        Text item=TempSpread
+        Text item=MqttPress
+        Text item=ApiWind
+    }
+    Frame label="Стан" {
+        Text item=MqttStatus
+        Text item=ApiStatus
+        Text item=BleBattery
+        Text item=ActiveProtocols
+        Text item=TestResult
+    }
+    Frame label="Сигнал" {
+        Text item=MqttRssi
+        Text item=BleRssi
+        Text item=BeaconRssi
+        Text item=BeaconProximity
+        Text item=ApiLatency
+    }
+    Frame label="Керування" {
+        Switch item=EmulationOn
+        Switch item=LampPower
+        Slider item=LampBright
+        Slider item=FanSpeed
+        Selection item=SystemCommand mappings=[RUN_TESTS="Запустити тести", RESET="Скинути"]
+    }
+}

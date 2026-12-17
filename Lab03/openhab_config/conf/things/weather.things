@@ -1,0 +1,51 @@
+// Три протоколи, одна "метеостанція". Усе емульоване.
+
+// ---------- MQTT ----------
+Bridge mqtt:broker:wx "MQTT брокер емулятора" [
+    host="mosquitto", port=1883, secure=false,
+    clientID="openhab-wx", username="openhab", password="CHANGE_ME",
+    qos=1, keepAlive=30, reconnectTime=5000,
+    lwtTopic="weather_station/openhab/online", lwtMessage="offline", lwtQos=1, lwtRetain=true
+] {
+    Thing topic sensors "MQTT: датчики" @ "MQTT" {
+        Channels:
+            Type number : temperature "Температура" [ stateTopic="weather_station/sensors/temperature", transformationPattern="JSONPATH:$.value" ]
+            Type number : humidity    "Вологість"   [ stateTopic="weather_station/sensors/humidity",    transformationPattern="JSONPATH:$.value" ]
+            Type number : pressure    "Тиск"        [ stateTopic="weather_station/sensors/pressure",    transformationPattern="JSONPATH:$.value" ]
+            Type number : rssi        "RSSI"        [ stateTopic="weather_station/status/rssi" ]
+            Type string : online      "Статус"      [ stateTopic="weather_station/status/online" ]
+    }
+    Thing topic devices "MQTT: розумні пристрої" @ "MQTT" {
+        Channels:
+            Type switch : lamp_power  "Лампа"             [ stateTopic="weather_station/devices/lamp/state", commandTopic="weather_station/devices/lamp/set", on="ON", off="OFF" ]
+            Type dimmer : lamp_bright "Яскравість лампи"  [ stateTopic="weather_station/devices/lamp/brightness", commandTopic="weather_station/devices/lamp/brightness/set" ]
+            Type dimmer : fan         "Вентилятор"        [ stateTopic="weather_station/devices/fan/speed", commandTopic="weather_station/devices/fan/speed/set" ]
+            Type string : cmd         "Команда системі"   [ commandTopic="weather_station/config/command" ]
+    }
+}
+
+// ---------- HTTP ----------
+// emulator/rest_stub.py віддає JSON на /current, /status, /devices
+Thing http:url:api "HTTP: REST емулятор" [
+    baseURL="http://emulator:8089", refresh=30, timeout=3000, delay=200, commandMethod="GET"
+] {
+    Channels:
+        Type number : temperature "Температура" [ stateExtension="/current", stateTransformation="JSONPATH:$.temperature" ]
+        Type number : humidity    "Вологість"   [ stateExtension="/current", stateTransformation="JSONPATH:$.humidity" ]
+        Type number : wind        "Вітер"       [ stateExtension="/current", stateTransformation="JSONPATH:$.wind" ]
+        Type string : status      "Статус"      [ stateExtension="/status",  stateTransformation="JSONPATH:$.status" ]
+        Type number : devices     "Пристроїв"   [ stateExtension="/devices", stateTransformation="JSONPATH:$.total" ]
+        Type number : latency     "Затримка, мс" [ stateExtension="/status", stateTransformation="JSONPATH:$.latency_ms" ]
+}
+
+// ---------- BLE ----------
+// Без реального адаптера ці Thing лишаються OFFLINE. Дані BLE у системі емулюються в rules/ble_emulator.rules
+Bridge bluetooth:bluez:hci0 "BLE адаптер" [ address="00:00:00:00:00:01", backgroundDiscovery=false ] {
+    Thing device ws_node "BLE: метеовузол" @ "BLE" [ address="AA:BB:CC:DD:EE:01" ] {
+        Channels:
+            Type number : ble_temp     "BLE температура" [ serviceUUID="181A", characteristicUUID="2A6E" ]
+            Type number : ble_hum      "BLE вологість"   [ serviceUUID="181A", characteristicUUID="2A6F" ]
+            Type number : ble_battery  "BLE батарея"     [ serviceUUID="180F", characteristicUUID="2A19" ]
+    }
+    Thing device ws_beacon "BLE: маяк" @ "BLE" [ address="AA:BB:CC:DD:EE:02" ]
+}
