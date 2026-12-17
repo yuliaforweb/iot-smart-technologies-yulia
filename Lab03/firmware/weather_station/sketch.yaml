@@ -1,0 +1,3 @@
+# Скетч з BLE, WebServer і ArduinoJson не вміщається в стандартний розділ 1,25 МБ
+# (виходить 136 %), тому для плати esp32:esp32:esp32 беремо схему розділів huge_app (3 МБ).
+default_fqbn: esp32:esp32:esp32:PartitionScheme=huge_app
