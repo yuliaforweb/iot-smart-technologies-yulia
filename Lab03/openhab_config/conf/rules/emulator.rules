@@ -23,9 +23,9 @@ then
     val press = 1013 + 6 * Math.sin(now.getMinute / 60.0 * 6.28) // повільні коливання тиску
     val rssi = -30 - rnd.nextInt(41)                           // від -30 до -70 dBm
 
-    mqtt.publishMQTT("weather_station/sensors/temperature", String::format("{\"value\": %.1f}", baseTemp), true)
-    mqtt.publishMQTT("weather_station/sensors/humidity", String::format("{\"value\": %.0f}", hum), true)
-    mqtt.publishMQTT("weather_station/sensors/pressure", String::format("{\"value\": %.1f}", press), true)
+    mqtt.publishMQTT("weather_station/sensors/temperature", String::format(java.util.Locale.US, "{\"value\": %.1f}", baseTemp), true)
+    mqtt.publishMQTT("weather_station/sensors/humidity", String::format(java.util.Locale.US, "{\"value\": %.0f}", hum), true)
+    mqtt.publishMQTT("weather_station/sensors/pressure", String::format(java.util.Locale.US, "{\"value\": %.1f}", press), true)
     mqtt.publishMQTT("weather_station/status/rssi", rssi.toString, true)
     mqtt.publishMQTT("weather_station/status/online", "online", true)
     logInfo("EmuMQTT", "T={} H={} P={} RSSI={}", baseTemp, hum, press, rssi)
