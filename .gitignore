@@ -1,0 +1,6 @@
+broker/passwd
+passwd
+secrets.h
+*.key
+*.srl
+userdata/
