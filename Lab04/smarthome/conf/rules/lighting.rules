@@ -1,0 +1,57 @@
+// Освітлення
+
+var Timer motionTimer = null
+
+rule "Світло: рух вмикає світло у вітальні"
+when
+    Item MotionDetector changed to ON
+then
+    val h = now.getHour
+    LivingRoomLight.sendCommand(ON)
+    if (h >= 6 && h < 22) {
+        LivingRoomBrightness.sendCommand(80)
+        logInfo("Lighting", "Рух, день: яскравість 80")
+    } else {
+        LivingRoomBrightness.sendCommand(30)
+        logInfo("Lighting", "Рух, ніч: яскравість 30")
+    }
+
+    // вимкнути через 5 хв, якщо руху вже нема; новий рух скидає таймер
+    if (motionTimer !== null) motionTimer.cancel()
+    motionTimer = createTimer(now.plusMinutes(5), [|
+        if (MotionDetector.state == OFF) {
+            LivingRoomLight.sendCommand(OFF)
+            logInfo("Lighting", "Світло вимкнено після 5 хв без руху")
+        }
+        motionTimer = null
+    ])
+end
+
+rule "Світло: все освітлення"
+when
+    Item AllLights received command
+then
+    logInfo("Lighting", "AllLights = {}", receivedCommand)
+    LivingRoomLight.sendCommand(receivedCommand)
+    BedroomLight.sendCommand(receivedCommand)
+    KitchenLight.sendCommand(receivedCommand)
+    if (receivedCommand == ON) {
+        LivingRoomBrightness.sendCommand(70)
+        BedroomBrightness.sendCommand(70)
+        KitchenBrightness.sendCommand(70)
+    }
+end
+
+rule "Світло: вечірній режим о 19:00"
+when
+    Time cron "0 0 19 * * ?"
+then
+    SceneMode.sendCommand("EVENING")
+end
+
+rule "Світло: нічний режим об 23:00"
+when
+    Time cron "0 0 23 * * ?"
+then
+    SceneMode.sendCommand("NIGHT")
+end

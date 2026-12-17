@@ -1,0 +1,51 @@
+// Клімат-контроль
+
+rule "Клімат: розумне керування температурою"
+when
+    Item CurrentTemperature received update or
+    Item MotionDetector changed or
+    Time cron "0 */10 * * * ?"
+then
+    if (!(CurrentTemperature.state instanceof Number) || !(TargetTemperature.state instanceof Number)) return;
+    if (ScenePinned.state == ON) return;                // щойно вибрано сценарій, не перебиваємо
+    if (HomeMode.state.toString == "AWAY") return;      // у режимі відсутності температуру веде security.rules
+
+    val cur = (CurrentTemperature.state as Number).doubleValue
+    val target = (TargetTemperature.state as Number).doubleValue
+
+    // присутність: рух зараз або активність за останні 30 хв
+    var present = MotionDetector.state == ON
+    if (!present && LastActivity.state instanceof DateTimeType) {
+        present = (LastActivity.state as DateTimeType).zonedDateTime.isAfter(now.minusMinutes(30))
+    }
+
+    val hour = now.getHour
+    var desired = 19.0                                   // ніч
+    if (hour >= 6 && hour < 9) desired = 22.0            // ранок
+    else if (hour >= 9 && hour < 18) desired = 20.0      // день, економія
+    else if (hour >= 18 && hour < 23) desired = 22.5     // вечір
+
+    // додаткове завдання: якщо надворі дуже тепло, ціль знижуємо
+    if (OutdoorTemperature.state instanceof Number && (OutdoorTemperature.state as Number).doubleValue > 24.0) {
+        desired = desired - 1.0
+    }
+    if (!present) desired = desired - 2.0
+
+    if (Math.abs(target - desired) > 0.5) {
+        logInfo("Climate", "Ціль {} -> {} (присутність: {})", target, desired, present)
+        TargetTemperature.sendCommand(desired)
+    }
+
+    // індекс комфорту 0..10: чим далі температура від бажаної, тим менше
+    ComfortIndex.postUpdate(Math.max(0.0, 10.0 - Math.abs(cur - desired) * 2.0))
+end
+
+rule "Клімат: аномальна температура"
+when
+    Item CurrentTemperature received update
+then
+    if (!(CurrentTemperature.state instanceof Number)) return;
+    val t = (CurrentTemperature.state as Number).doubleValue
+    if (t < 15.0) logWarn("Climate", "Дуже низька температура: {}", t)
+    else if (t > 30.0) logWarn("Climate", "Дуже висока температура: {}", t)
+end

@@ -1,0 +1,66 @@
+// Безпека і режим присутності
+
+val int AWAY_AFTER_MIN = 120      // скільки хвилин без активності до режиму AWAY (для швидкого тесту ставила 2)
+
+var Timer doorTimer = null
+
+rule "Безпека: фіксація активності"
+when
+    Item MotionDetector changed to ON or
+    Item DoorSensor changed or
+    Item AllLights received command or
+    Item LivingRoomLight received command or
+    Item BedroomLight received command or
+    Item KitchenLight received command
+then
+    LastActivity.postUpdate(new DateTimeType())
+    logInfo("Security", "Активність: {}", triggeringItemName)
+end
+
+rule "Безпека: режим відсутності"
+when
+    Time cron "0 */15 * * * ?"
+then
+    if (!(LastActivity.state instanceof DateTimeType)) return;
+    val minutesAgo = java.time.Duration.between((LastActivity.state as DateTimeType).zonedDateTime, now).toMinutes()
+
+    if (minutesAgo > AWAY_AFTER_MIN && HomeMode.state.toString != "AWAY") {
+        logInfo("Security", "Режим AWAY: без активності {} хв", minutesAgo)
+        HomeMode.postUpdate("AWAY")
+        AllLights.sendCommand(OFF)
+        TargetTemperature.sendCommand(18.0)
+    } else if (minutesAgo < 5 && HomeMode.state.toString == "AWAY") {
+        logInfo("Security", "Повернення додому")
+        HomeMode.postUpdate("HOME")
+        TargetTemperature.sendCommand(21.0)
+    }
+end
+
+rule "Безпека: двері відчинено"
+when
+    Item DoorSensor changed to OPEN
+then
+    logInfo("Security", "Двері відчинено")
+    if (HomeMode.state.toString == "AWAY") {
+        logWarn("Security", "Двері відчинено, коли нікого вдома")
+        AllLights.sendCommand(ON)
+        LivingRoomBrightness.sendCommand(100)
+    }
+    if (doorTimer !== null) doorTimer.cancel()
+    doorTimer = createTimer(now.plusMinutes(5), [|
+        if (DoorSensor.state == OPEN) logWarn("Security", "Двері відчинені більше 5 хвилин")
+        doorTimer = null
+    ])
+end
+
+rule "Безпека: повернення при активності в режимі AWAY"
+when
+    Item MotionDetector changed to ON
+then
+    // рух означає, що хтось вдома: не чекаємо чергового запуску за cron
+    if (HomeMode.state.toString == "AWAY") {
+        HomeMode.postUpdate("HOME")
+        TargetTemperature.sendCommand(21.0)
+        logInfo("Security", "Рух у режимі AWAY, повертаю HOME")
+    }
+end

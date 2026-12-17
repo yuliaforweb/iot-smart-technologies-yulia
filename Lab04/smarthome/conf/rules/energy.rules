@@ -1,0 +1,38 @@
+// Енергомоніторинг розетки (додаткове завдання) і захист від перевантаження
+
+val double TARIFF = 4.32          // грн за кВт·год, значення умовне
+
+var long lastTick = 0
+
+rule "Енергія: підрахунок споживання"
+when
+    Item SocketConsumption received update
+then
+    if (!(SocketConsumption.state instanceof Number)) return;
+    val watts = (SocketConsumption.state as Number).doubleValue
+    val nowMs = now.toInstant.toEpochMilli
+
+    if (lastTick > 0) {
+        // потужність, яка була постійна між двома оновленнями, множимо на час
+        val hours = (nowMs - lastTick) / 3600000.0
+        var kwh = 0.0
+        if (EnergyKwh.state instanceof Number) kwh = (EnergyKwh.state as Number).doubleValue
+        kwh = kwh + watts / 1000.0 * hours
+        EnergyKwh.postUpdate(kwh)
+        EnergyCost.postUpdate(kwh * TARIFF)
+    }
+    lastTick = nowMs
+
+    if (watts > 150) logInfo("Energy", "Високе споживання розетки: {} Вт", watts)
+    if (watts > 200) {
+        logWarn("Energy", "Споживання понад 200 Вт, вимикаю розетку")
+        SmartSocket.sendCommand(OFF)
+    }
+end
+
+rule "Енергія: розетка вимкнена, скидаємо мітку часу"
+when
+    Item SmartSocket changed to OFF
+then
+    lastTick = 0
+end

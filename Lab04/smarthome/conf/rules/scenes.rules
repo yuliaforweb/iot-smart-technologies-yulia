@@ -1,0 +1,46 @@
+// Сценарні режими Ранок / День / Вечір / Ніч (завдання 8.2)
+
+var Timer pinTimer = null
+
+rule "Сценарії: перемикання режиму"
+when
+    Item SceneMode received command
+then
+    val scene = receivedCommand.toString
+    logInfo("Scenes", "Сценарій {}", scene)
+    HomeMode.postUpdate("HOME")
+
+    // година після вибору сценарію автоматика клімату не чіпає температуру, інакше вона одразу перебила б вибір
+    ScenePinned.postUpdate(ON)
+    if (pinTimer !== null) pinTimer.cancel()
+    pinTimer = createTimer(now.plusMinutes(60), [| ScenePinned.postUpdate(OFF) pinTimer = null ])
+
+    switch (scene) {
+        case "MORNING": {
+            AllLights.sendCommand(ON)
+            LivingRoomBrightness.sendCommand(80)
+            KitchenDimmerLevel.sendCommand(100)
+            TargetTemperature.sendCommand(22.0)
+        }
+        case "DAY": {
+            AllLights.sendCommand(OFF)
+            KitchenDimmerLevel.sendCommand(0)
+            TargetTemperature.sendCommand(20.0)
+        }
+        case "EVENING": {
+            LivingRoomLight.sendCommand(ON)
+            LivingRoomBrightness.sendCommand(60)
+            BedroomLight.sendCommand(ON)
+            BedroomBrightness.sendCommand(40)
+            KitchenDimmerLevel.sendCommand(40)
+            TargetTemperature.sendCommand(22.5)
+        }
+        case "NIGHT": {
+            AllLights.sendCommand(OFF)
+            KitchenDimmerLevel.sendCommand(0)
+            TargetTemperature.sendCommand(19.0)
+        }
+        default: logWarn("Scenes", "Невідомий сценарій {}", scene)
+    }
+    SceneMode.postUpdate(scene)
+end

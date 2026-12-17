@@ -1,0 +1,20 @@
+// Димер кухні (завдання 8.1): плавність забезпечує сам пристрій (крок 5 % за 0,4 с),
+// тут лише логіка: вночі при відкритих дверях кухня підсвічується м'яко.
+
+rule "Димер: нічна підсвітка при відкритих дверях"
+when
+    Item DoorSensor changed to OPEN
+then
+    val h = now.getHour
+    if ((h >= 23 || h < 6) && KitchenDimmerLevel.state == 0) {
+        KitchenDimmerLevel.sendCommand(20)
+        createTimer(now.plusMinutes(3), [| KitchenDimmerLevel.sendCommand(0) ])
+    }
+end
+
+rule "Димер: синхронізація з кухонним світлом"
+when
+    Item KitchenLight changed to OFF
+then
+    if (KitchenDimmerLevel.state != 0) KitchenDimmerLevel.sendCommand(0)
+end
