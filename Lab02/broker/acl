@@ -1,0 +1,13 @@
+# esp32 пише сенсори й стани, читає команди; openhab навпаки
+user esp32
+topic write greenhouse/gh01/sensors/#
+topic write greenhouse/gh01/status/#
+topic write greenhouse/gh01/actuators/+/state
+topic read  greenhouse/gh01/actuators/+/set
+topic read  greenhouse/gh01/config/+
+
+user openhab
+topic read  greenhouse/gh01/#
+topic write greenhouse/gh01/actuators/+/set
+topic write greenhouse/gh01/config/+
+topic write greenhouse/openhab/online

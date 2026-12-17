@@ -1,0 +1,7 @@
+Strategies {
+    everyMinute : "0 * * * * ?"
+    default = everyChange
+}
+Items {
+    gGreenhouse* : strategy = everyChange, everyMinute
+}

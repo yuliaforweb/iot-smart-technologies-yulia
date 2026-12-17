@@ -1,0 +1,39 @@
+// Групи за зонами. Теги семантичної моделі: Location, Equipment, Point, Property.
+Group gGreenhouse "Теплиця" <greenhouse> ["Location"]
+Group gAir    "Повітря"    (gGreenhouse) ["Room"]
+Group gSoil   "Ґрунт"      (gGreenhouse) ["Room"]
+Group gActs   "Виконавці"  (gGreenhouse) ["Room"]
+
+// --- вимірювання ---
+Number:Temperature   AirTemp    "Температура повітря [%.1f %unit%]" <temperature> (gAir) ["Measurement","Temperature"] { channel="mqtt:topic:gh:air:temp" }
+Number:Dimensionless AirHum     "Вологість повітря [%.0f %unit%]"   <humidity>    (gAir) ["Measurement","Humidity"]    { channel="mqtt:topic:gh:air:humidity", unit="%" }
+Number:Dimensionless Co2        "CO2 [%.0f ppm]"                   <carbondioxide> (gAir) ["Measurement","CO2"]        { channel="mqtt:topic:gh:air:co2", unit="ppm" }
+Number:Temperature   SoilTemp   "Температура ґрунту [%.1f %unit%]" <temperature> (gSoil) ["Measurement","Temperature"] { channel="mqtt:topic:gh:soil:temp" }
+Number:Dimensionless SoilMoist  "Вологість ґрунту [%.0f %unit%]"   <humidity>    (gSoil) ["Measurement","Humidity"]    { channel="mqtt:topic:gh:soil:moisture", unit="%" }
+Number:Illuminance   Lux        "Освітленість [%.0f %unit%]"       <light>       (gAir) ["Measurement","Light"]       { channel="mqtt:topic:gh:lightsensor:lux" }
+
+// --- виконавці ---
+Switch PumpSw   "Насос [%s]"            <water>  (gActs) ["Switch","Power"]   { channel="mqtt:topic:gh:actuators:pump" }
+Switch HeaterSw "Нагрівач [%s]"         <heating>(gActs) ["Switch","Power"]   { channel="mqtt:topic:gh:actuators:heater" }
+Dimmer FanLvl   "Вентилятор [%d %%]"    <fan>    (gActs) ["Control","Power"]  { channel="mqtt:topic:gh:actuators:fan" }
+Dimmer LightLvl "Фітолампа [%d %%]"     <light>  (gActs) ["Control","Light"]  { channel="mqtt:topic:gh:actuators:light" }
+Dimmer WindowLvl "Вікно [%d %%]"        <window> (gActs) ["Control","OpenLevel"] { channel="mqtt:topic:gh:actuators:window" }
+String FaultTxt "Аварія [%s]"           <alarm>  (gActs) { channel="mqtt:topic:gh:actuators:fault" }
+Switch FaultReset "Скинути аварію"      <alarm>  (gActs) { channel="mqtt:topic:gh:actuators:reset" }
+
+// --- сервісні ---
+Number DiagRssi   "RSSI вузла [%d dBm]"       { channel="mqtt:topic:gh:diag:rssi" }
+Number DiagHeap   "Вільна пам'ять [%d]"       { channel="mqtt:topic:gh:diag:heap" }
+Number DiagReconn "Перепідключень [%d]"       { channel="mqtt:topic:gh:diag:reconn" }
+Switch EspOnline  "ESP32 у мережі [%s]"       { channel="network:pingdevice:esp32:online" }
+DateTime SunriseT "Схід [%1$tH:%1$tM]"        { channel="astro:sun:home:rise#start" }
+DateTime SunsetT  "Захід [%1$tH:%1$tM]"       { channel="astro:sun:home:set#start" }
+
+// --- віртуальні (розрахункові) ---
+String GrowthPhase "Фаза росту [%s]"   <flower>   // SEEDLING, VEGETATIVE, FLOWERING
+Number:Dimensionless DayLightHours "Світловий день [%.1f год]"
+Number WaterToday  "Вода за добу [%.1f хв насоса]"
+Number HeatRate    "Темп нагріву [%.2f °C/хв]"        // вчиться правилами
+Number EnergyScore "Індекс витрат [%.0f]"
+Switch AutoMode    "Автоматичний режим [%s]" <switch>
+Number RainForecastMm "Прогноз опадів [%.1f мм]" <rain> { channel="http:url:forecast:rain" }

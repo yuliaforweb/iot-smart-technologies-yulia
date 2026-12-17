@@ -1,0 +1,27 @@
+sitemap greenhouse label="Теплиця" {
+    Frame label="Стан" {
+        Text item=AirTemp
+        Text item=AirHum
+        Text item=SoilMoist
+        Text item=Co2
+        Text item=Lux
+        Text item=FaultTxt
+    }
+    Frame label="Керування" {
+        Switch item=AutoMode
+        Switch item=PumpSw
+        Switch item=HeaterSw
+        Slider item=FanLvl
+        Slider item=LightLvl
+        Slider item=WindowLvl
+        Switch item=FaultReset label="Скинути аварію" mappings=[ON="Скинути"]
+        Selection item=GrowthPhase mappings=[SEEDLING="Розсада", VEGETATIVE="Вегетація", FLOWERING="Цвітіння"]
+    }
+    Frame label="Облік" {
+        Text item=WaterToday
+        Text item=HeatRate
+        Text item=SunriseT
+        Text item=SunsetT
+        Text item=EspOnline
+    }
+}

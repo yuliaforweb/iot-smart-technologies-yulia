@@ -1,0 +1,80 @@
+// Клімат: вентиляція, вікно, обігрів. Ціль залежить від фази росту і часу доби.
+
+// стан для навчання темпу нагріву (змінні мають стояти до правил)
+var Number lastT = null
+var long lastTms = 0
+
+rule "Клімат: цикл керування"
+when
+    Item AirTemp changed or
+    Time cron "0 */2 * * * ?"
+then
+    if (AutoMode.state != ON) return;
+    if (FaultTxt.state != NULL && FaultTxt.state.toString != "none") return;   // є аварія - не керуємо
+    if (AirTemp.state == NULL || AirTemp.state == UNDEF) return;
+
+    val t = (AirTemp.state as Number).doubleValue
+    var phase = "VEGETATIVE"
+    if (GrowthPhase.state != NULL) phase = GrowthPhase.state.toString
+
+    var target = 25.0
+    if (phase == "SEEDLING") target = 24.0
+    if (phase == "FLOWERING") target = 23.0
+
+    // день чи ніч визначаємо за Astro, якщо дані ще не прийшли - вважаємо день
+    var isDay = true
+    if (SunriseT.state instanceof DateTimeType && SunsetT.state instanceof DateTimeType) {
+        val rise = (SunriseT.state as DateTimeType).zonedDateTime
+        val set = (SunsetT.state as DateTimeType).zonedDateTime
+        isDay = now.isAfter(rise) && now.isBefore(set)
+    }
+    if (!isDay) target = target - 5.0
+
+    // Адаптація: якщо обігрів у цій теплиці повільний, вмикаємо його раніше
+    var rate = 0.1
+    if (HeatRate.state instanceof Number) rate = (HeatRate.state as Number).doubleValue
+    var lead = 0.5
+    if (rate < 0.05) lead = 1.5
+
+    if (t > target + 3) {
+        WindowLvl.sendCommand(100)
+        FanLvl.sendCommand(100)
+        HeaterSw.sendCommand(OFF)
+    } else if (t > target + 1) {
+        WindowLvl.sendCommand(60)
+        FanLvl.sendCommand(60)
+        HeaterSw.sendCommand(OFF)
+    } else if (t < target - lead) {
+        WindowLvl.sendCommand(0)
+        FanLvl.sendCommand(20)
+        HeaterSw.sendCommand(ON)
+    } else {
+        FanLvl.sendCommand(30)
+        if (t >= target) HeaterSw.sendCommand(OFF)
+    }
+
+    // високий CO2 - провітрити, навіть якщо температура в нормі
+    if (Co2.state instanceof Number && (Co2.state as Number).doubleValue > 1500 && t > 15) {
+        WindowLvl.sendCommand(40)
+    }
+end
+
+rule "Клімат: навчання темпу нагріву"
+when
+    Item AirTemp changed
+then
+    if (HeaterSw.state != ON) {
+        lastT = null
+        return
+    }
+    val nowMs = now.toInstant.toEpochMilli
+    val t = (AirTemp.state as Number).doubleValue
+    if (lastT !== null && nowMs > lastTms) {
+        val perMin = (t - lastT.doubleValue) / ((nowMs - lastTms) / 60000.0)
+        var old = perMin
+        if (HeatRate.state instanceof Number) old = (HeatRate.state as Number).doubleValue
+        HeatRate.postUpdate(old * 0.8 + perMin * 0.2)   // згладжене середнє, вага нових даних 0.2
+    }
+    lastT = t
+    lastTms = nowMs
+end

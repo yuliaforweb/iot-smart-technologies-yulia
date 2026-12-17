@@ -1,0 +1,43 @@
+// Досвітлення: добираємо до потрібної кількості світла за фазою росту.
+// Для різних фаз потрібна різна тривалість світлового дня.
+
+rule "Світло: керування фітолампою"
+when
+    Item Lux changed or
+    Time cron "0 */10 * * * ?"
+then
+    if (AutoMode.state != ON) return;
+    if (FaultTxt.state != NULL && FaultTxt.state.toString != "none") return;
+    if (!(Lux.state instanceof Number)) return;
+
+    var hoursNeeded = 14.0           // вегетація
+    var phase = "VEGETATIVE"
+    if (GrowthPhase.state != NULL) phase = GrowthPhase.state.toString
+    if (phase == "SEEDLING") hoursNeeded = 16.0
+    if (phase == "FLOWERING") hoursNeeded = 12.0
+
+    // скільки годин сонця вже було: різниця між заходом і сходом
+    var sunHours = 0.0
+    if (SunriseT.state instanceof DateTimeType && SunsetT.state instanceof DateTimeType) {
+        val rise = (SunriseT.state as DateTimeType).zonedDateTime
+        val set = (SunsetT.state as DateTimeType).zonedDateTime
+        sunHours = java.time.Duration.between(rise, set).toMinutes() / 60.0
+    }
+    DayLightHours.postUpdate(sunHours)
+
+    // вікно, коли лампа доповнює світловий день: від сходу мінус дефіцит до сходу, і від заходу на дефіцит
+    val deficit = Math.max(0.0, hoursNeeded - sunHours)
+    val lux = (Lux.state as Number).doubleValue
+    var level = 0
+    if (deficit > 0 && SunriseT.state instanceof DateTimeType && SunsetT.state instanceof DateTimeType) {
+        val rise = (SunriseT.state as DateTimeType).zonedDateTime
+        val set = (SunsetT.state as DateTimeType).zonedDateTime
+        val morningFrom = rise.minusMinutes((deficit * 30).intValue)
+        val eveningTo = set.plusMinutes((deficit * 30).intValue)
+        if ((now.isAfter(morningFrom) && now.isBefore(rise)) || (now.isAfter(set) && now.isBefore(eveningTo))) level = 80
+    }
+    // у похмуру погоду вдень теж трохи підсвічуємо
+    if (level == 0 && lux < 5000 && now.getHour >= 8 && now.getHour < 18) level = 40
+
+    if ((LightLvl.state as Number).intValue != level) LightLvl.sendCommand(level)
+end

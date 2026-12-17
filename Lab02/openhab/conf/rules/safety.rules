@@ -1,0 +1,73 @@
+// Аварії, аномалії і координація підсистем.
+
+rule "Безпека: тривога від вузла"
+when
+    Item FaultTxt changed
+then
+    val f = FaultTxt.state.toString
+    if (f != "none") {
+        logError("Greenhouse", "Аварія вузла: {}", f)
+        AutoMode.postUpdate(OFF)           // автоматика не втручається, поки людина не скине
+    } else {
+        logInfo("Greenhouse", "Аварію скинуто")
+    }
+end
+
+rule "Безпека: вузол пропав"
+when
+    Item EspOnline changed to OFF
+then
+    logWarn("Greenhouse", "ESP32 не відповідає на ping")
+end
+
+rule "Аномалії: різка зміна температури"
+when
+    Item AirTemp changed
+then
+    // порівнюємо з середнім за 15 хвилин, якщо є persistence
+    val avg = AirTemp.averageSince(now.minusMinutes(15), "influxdb")
+    if (avg !== null && AirTemp.state instanceof Number) {
+        val diff = Math.abs((AirTemp.state as Number).doubleValue - (avg as Number).doubleValue)
+        if (diff > 6.0) logWarn("Greenhouse", "Різкий стрибок температури: {} градусів проти середнього", diff)
+    }
+end
+
+rule "Аномалії: ґрунт не сохне чи не мокріє"
+when
+    Time cron "0 0 * * * ?"
+then
+    // якщо насос працював за добу, а вологість не підросла, щось не так із поливом
+    if (WaterToday.state instanceof Number && (WaterToday.state as Number).doubleValue >= 4.0 &&
+        SoilMoist.state instanceof Number && (SoilMoist.state as Number).doubleValue < 15.0) {
+        logWarn("Greenhouse", "Поливали, а ґрунт сухий: перевірити лінію поливу і датчик")
+    }
+end
+
+rule "Координація: нагрів і вентиляція не борються"
+when
+    Item HeaterSw changed to ON
+then
+    // обігрів і відкрите вікно одночасно - марна витрата енергії
+    if (WindowLvl.state instanceof Number && (WindowLvl.state as Number).intValue > 20) {
+        WindowLvl.sendCommand(0)
+    }
+end
+
+rule "Облік: індекс витрат"
+when
+    Time cron "0 0 * * * ?"
+then
+    var score = 0.0
+    if (HeaterSw.state == ON) score = score + 50
+    if (LightLvl.state instanceof Number) score = score + (LightLvl.state as Number).doubleValue * 0.3
+    if (FanLvl.state instanceof Number) score = score + (FanLvl.state as Number).doubleValue * 0.1
+    EnergyScore.postUpdate(score)
+end
+
+rule "Системний запуск"
+when
+    System started
+then
+    AutoMode.postUpdate(ON)
+    GrowthPhase.postUpdate("VEGETATIVE")
+end

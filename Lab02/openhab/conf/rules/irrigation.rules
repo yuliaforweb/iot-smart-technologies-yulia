@@ -1,0 +1,56 @@
+// Полив: за вологістю ґрунту, з урахуванням прогнозу опадів і лімітом на добу.
+
+var Timer pumpTimer = null
+
+rule "Полив: перевірка ґрунту"
+when
+    Item SoilMoist changed or
+    Time cron "0 */5 * * * ?"
+then
+    if (AutoMode.state != ON) return;
+    if (FaultTxt.state != NULL && FaultTxt.state.toString != "none") return;
+    if (!(SoilMoist.state instanceof Number)) return;
+    if (PumpSw.state == ON) return;
+
+    val moist = (SoilMoist.state as Number).doubleValue
+
+    // поріг залежить від прогнозу: якщо обіцяють дощ, поливаємо лише при дуже сухому ґрунті
+    var threshold = 35.0
+    if (RainForecastMm.state instanceof Number && (RainForecastMm.state as Number).doubleValue > 5.0) threshold = 20.0
+
+    // не більше 20 хвилин роботи насоса за добу
+    var used = 0.0
+    if (WaterToday.state instanceof Number) used = (WaterToday.state as Number).doubleValue
+    if (used >= 20.0) {
+        logWarn("Irrigation", "Добовий ліміт поливу вичерпано")
+        return
+    }
+
+    if (moist < threshold) {
+        logInfo("Irrigation", "Ґрунт {} %, поріг {} %, вмикаю насос на 2 хв", moist, threshold)
+        PumpSw.sendCommand(ON)
+        pumpTimer = createTimer(now.plusMinutes(2), [|
+            PumpSw.sendCommand(OFF)
+            var u = 0.0
+            if (WaterToday.state instanceof Number) u = (WaterToday.state as Number).doubleValue
+            WaterToday.postUpdate(u + 2.0)
+        ])
+    }
+end
+
+rule "Полив: скидання добового лічильника"
+when
+    Time cron "0 0 0 * * ?"
+then
+    WaterToday.postUpdate(0)
+end
+
+rule "Полив: аварія зупиняє таймер"
+when
+    Item FaultTxt changed
+then
+    if (FaultTxt.state.toString != "none" && pumpTimer !== null) {
+        pumpTimer.cancel()
+        pumpTimer = null
+    }
+end

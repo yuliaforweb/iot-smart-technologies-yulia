@@ -1,0 +1,75 @@
+// Теплиця gh01. Зони: повітря, ґрунт, світло, виконавці.
+// Пароль брокера лежить не тут, а в services/mqtt.cfg / змінних середовища.
+
+Bridge mqtt:broker:gh "Брокер теплиці" [
+    host="mosquitto",
+    port=8883,
+    secure=true,
+    hostnameValidation=true,
+    clientID="openhab-greenhouse",
+    username="openhab",
+    password="CHANGE_ME",
+    qos=1,
+    keepAlive=30,
+    reconnectTime=5000,
+    lwtTopic="greenhouse/openhab/online",
+    lwtMessage="offline",
+    lwtQos=1,
+    lwtRetain=true
+] {
+    // --- повітря ---
+    Thing topic air "Повітря" @ "Зона повітря" [ availabilityTopic="greenhouse/gh01/status/online", payloadAvailable="online", payloadNotAvailable="offline" ] {
+        Channels:
+            Type number : temp     "Температура"  [ stateTopic="greenhouse/gh01/sensors/air_temp", unit="°C" ]
+            Type number : humidity "Вологість"    [ stateTopic="greenhouse/gh01/sensors/air_humidity", unit="%" ]
+            Type number : co2      "CO2"          [ stateTopic="greenhouse/gh01/sensors/co2", unit="ppm" ]
+    }
+
+    // --- ґрунт ---
+    Thing topic soil "Ґрунт" @ "Зона ґрунту" [ availabilityTopic="greenhouse/gh01/status/online", payloadAvailable="online", payloadNotAvailable="offline" ] {
+        Channels:
+            Type number : temp     "Температура ґрунту" [ stateTopic="greenhouse/gh01/sensors/soil_temp", unit="°C" ]
+            Type number : moisture "Вологість ґрунту"   [ stateTopic="greenhouse/gh01/sensors/soil_moisture", unit="%" ]
+    }
+
+    // --- світло ---
+    Thing topic lightsensor "Освітленість" @ "Зона світла" [ availabilityTopic="greenhouse/gh01/status/online", payloadAvailable="online", payloadNotAvailable="offline" ] {
+        Channels:
+            Type number : lux "Освітленість" [ stateTopic="greenhouse/gh01/sensors/light", unit="lx" ]
+    }
+
+    // --- виконавці ---
+    Thing topic actuators "Виконавці" @ "Зона виконавців" [ availabilityTopic="greenhouse/gh01/status/online", payloadAvailable="online", payloadNotAvailable="offline" ] {
+        Channels:
+            Type switch : pump   "Насос"      [ stateTopic="greenhouse/gh01/actuators/pump/state",   commandTopic="greenhouse/gh01/actuators/pump/set", on="ON", off="OFF" ]
+            Type switch : heater "Нагрівач"   [ stateTopic="greenhouse/gh01/actuators/heater/state", commandTopic="greenhouse/gh01/actuators/heater/set", on="ON", off="OFF" ]
+            Type dimmer : fan    "Вентилятор" [ stateTopic="greenhouse/gh01/actuators/fan/state",    commandTopic="greenhouse/gh01/actuators/fan/set" ]
+            Type dimmer : light  "Фітолампа"  [ stateTopic="greenhouse/gh01/actuators/light/state",  commandTopic="greenhouse/gh01/actuators/light/set" ]
+            Type dimmer : window "Вікно"      [ stateTopic="greenhouse/gh01/actuators/window/state", commandTopic="greenhouse/gh01/actuators/window/set" ]
+            Type string : fault  "Аварія"     [ stateTopic="greenhouse/gh01/status/fault" ]
+            Type switch : reset  "Скинути аварію" [ commandTopic="greenhouse/gh01/actuators/reset/set", on="ON", off="OFF" ]
+    }
+
+    // --- діагностика, JSON розбираємо через JSONPATH ---
+    Thing topic diag "Діагностика вузла" @ "Сервіс" {
+        Channels:
+            Type number : rssi    "RSSI"            [ stateTopic="greenhouse/gh01/status/diag", transformationPattern="JSONPATH:$.rssi" ]
+            Type number : heap    "Вільна пам'ять"  [ stateTopic="greenhouse/gh01/status/diag", transformationPattern="JSONPATH:$.heap" ]
+            Type number : reconn  "Перепідключень"  [ stateTopic="greenhouse/gh01/status/diag", transformationPattern="JSONPATH:$.reconnects" ]
+    }
+}
+
+// Network binding: чи пінгується сам ESP32 (незалежно від MQTT)
+Thing network:pingdevice:esp32 "ESP32 теплиці" [ hostname="192.168.1.60", retry=3, timeout=2000, refreshInterval=30000 ]
+
+// Astro binding: схід і захід для точки теплиці (координати зразкові: Київ)
+Thing astro:sun:home "Сонце" [ geolocation="50.45,30.52", interval=300 ]
+
+// Прогноз опадів на сьогодні (Open-Meteo, ключ не потрібен)
+Thing http:url:forecast "Прогноз опадів" [
+    baseURL="https://api.open-meteo.com/v1/forecast?latitude=50.45&longitude=30.52&daily=precipitation_sum&timezone=auto&forecast_days=1",
+    refresh=3600, timeout=10000, delay=0
+] {
+    Channels:
+        Type number : rain "Опади за добу" [ stateTransformation="JSONPATH:$.daily.precipitation_sum[0]" ]
+}
