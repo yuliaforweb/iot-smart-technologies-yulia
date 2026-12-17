@@ -2,7 +2,7 @@
 
 Кобзева Юлія, аІк43.
 
-OpenHAB 4.1.0 і Mosquitto 2.0 запускаються через Docker Compose, пристрої замінює Python-симулятор. Усе, що описано нижче, я запускала у себе на стенді і дивилась у лог OpenHAB. Скріншотів інтерфейсу (головна, Things, Items, sitemap), які просить методичка, у репозиторії немає: вони потребують веб-інтерфейсу, а я працювала через лог.
+OpenHAB 4.1.0 і Mosquitto 2.0 запускаються через Docker Compose, пристрої замінює Python-симулятор. Усе, що описано нижче, я запускала у себе на стенді і дивилась у лог OpenHAB. Скріншоти інтерфейсу (налаштування, Things, Items, sitemap, rules, лог) лежать нижче в розділі «OpenHAB: скріншоти».
 
 ## Структура
 
@@ -79,6 +79,28 @@ flowchart LR
 - Розетка: після команди ON симулятор шле споживання, rule `energy` пише про високе споживання (в лозі було 180 Вт).
 - Димер: плавна зміна рівня.
 - Не перевіряла вручну: режим AWAY (чекати 2 години, а тест із зменшеним порогом я не запускала), повернення з AWAY, нагадування про двері, ручне керування через веб-інтерфейс.
+
+## OpenHAB: скріншоти
+
+Конфігурація з `smarthome/conf`, дані дає `simulator/smart_home_simulator.py`, запущений проти того самого Mosquitto.
+
+Скріншоти зроблені з реального OpenHAB 4.1.0, який я запустила на ноутбуці без Docker (zip-дистрибутив, Java 17) разом із локальним Mosquitto. У Things для цього запуску хост брокера `localhost` замість `mosquitto` з compose-файлу, а погодний Thing ходить у справжній Open-Meteo. Знімки робила headless Edge. Items на четвертому скріншоті це таблиця з відповіді `/rest/items`, бо список Items у Main UI не показує стани; лог на сьомому відрендерений з `userdata/logs/openhab.log` (рядки з локальними шляхами та мої службові запити до API прибрала). Відео з роботою стенда я здаю в Classroom окремо, у репозиторій воно не потрапило через розмір.
+
+![Головна сторінка налаштувань, видно скільки Things, Items і rules завантажилось](docs/screenshots/openhab-01-settings-overview.png)
+
+![Список Things](docs/screenshots/openhab-02-things-online.png)
+
+![Канали одного з Things](docs/screenshots/openhab-03-thing-channels.png)
+
+![Items із поточними станами](docs/screenshots/openhab-04-items-states.png)
+
+![Sitemap у Basic UI](docs/screenshots/openhab-05-sitemap-basic-ui.png)
+
+![Список rules](docs/screenshots/openhab-06-rules.png)
+
+![Фрагмент openhab.log](docs/screenshots/openhab-07-log.png)
+
+Перед зйомкою я вибрала сценарій «Вечір» (команда `EVENING` на `SceneMode` через REST): на скріншотах він у Sitemap і в Items, а в лозі є рядок `Сценарій EVENING`. Рух фіксує `Security`: в лозі активність у вітальні й спальні. Це все ще лише огляд інтерфейсу, ручне керування з веб-інтерфейсу і режим AWAY я так і не перевіряла.
 
 ## Контрольні питання
 
