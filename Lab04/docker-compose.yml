@@ -1,0 +1,29 @@
+# Стенд ПР4. Замість --net=host з методички використано звичайну мережу compose:
+# так OpenHAB бачить брокер за іменем "mosquitto".
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    ports: ["1883:1883"]
+    volumes:
+      - ./smarthome/mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+  openhab:
+    image: openhab/openhab:4.1.0
+    ports: ["8080:8080"]
+    environment:
+      OPENHAB_HTTP_PORT: "8080"
+      EXTRA_JAVA_OPTS: "-Duser.timezone=Europe/Kiev"
+    volumes:
+      - ./smarthome/conf:/openhab/conf
+      - openhab_userdata:/openhab/userdata
+      - ./smarthome/addons:/openhab/addons
+    depends_on: [mosquitto]
+  simulator:
+    image: python:3.12-slim
+    command: sh -c "pip install -q -r /app/requirements.txt && python -u /app/smart_home_simulator.py"
+    environment:
+      MQTT_HOST: mosquitto
+    volumes:
+      - ./simulator:/app:ro
+    depends_on: [mosquitto]
+volumes:
+  openhab_userdata: {}
