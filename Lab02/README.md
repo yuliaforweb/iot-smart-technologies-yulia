@@ -114,8 +114,30 @@ mosquitto_passwd broker/passwd openhab
 - Файли `things`, `items`, `rules`, `sitemap`, `persistence` завантажені в OpenHAB 4.1.0 (Docker) разом із встановленими bindings mqtt, astro, network, http, jsonpath, influxdb. Перша версія `climate.rules` не розібралась: змінні `var` стояли після правила, а OpenHAB вимагає їх до правил. Виправила, після цього помилок розбору немає.
 - Thing з Open-Meteo спершу падав з помилкою форматування URL (символ `%` в адресі), після заміни часової зони на `auto` адреса коректна.
 - Брокер у тому запуску не підіймала, тож міст MQTT лише намагався підключитись, а правила на живих даних не виконувались. Тобто логіку правил я не перевіряла.
-- Скетч компілюється і запускається в симуляторі Wokwi (див. нижче), а на справжній платі не запускався. Скріншотів OpenHAB тут нема.
+- Скетч компілюється і запускається в симуляторі Wokwi (див. нижче), а на справжній платі не запускався. Скріншоти OpenHAB подані нижче, в розділі «OpenHAB: скріншоти».
 
+
+## OpenHAB: скріншоти
+
+Це те, що показує справжній OpenHAB з конфігурацією з `openhab/conf`. Плати в мене нема, тому вузол ESP32 в цьому запуску замінив невеликий Python-скрипт: він публікує ті самі топіки `greenhouse/gh01/...` (температура, вологість, CO2, ґрунт, світло, стани виконавців, діагностика). Тобто дані емульовані, а не взяті зі скетча чи Wokwi.
+
+Скріншоти зроблені з реального OpenHAB 4.1.0, який я запустила на ноутбуці без Docker (zip-дистрибутив, Java 17) разом із локальним Mosquitto. У Things для цього запуску хост брокера `localhost` замість `mosquitto` з compose-файлу, без TLS і паролів (перевіряла саме OpenHAB, захист у Lab06), а persistence на rrd4j замість InfluxDB, бо InfluxDB не піднімала. Знімки робила headless Edge. Items на четвертому скріншоті це таблиця з відповіді `/rest/items`, бо список Items у Main UI не показує стани; лог на сьомому відрендерений з `userdata/logs/openhab.log` (рядки з локальними шляхами та мої службові запити до API прибрала). Відео з роботою стенда я здаю в Classroom окремо, у репозиторій воно не потрапило через розмір.
+
+![Головна сторінка налаштувань, видно скільки Things, Items і rules завантажилось](docs/screenshots/openhab-01-settings-overview.png)
+
+![Список Things](docs/screenshots/openhab-02-things-online.png)
+
+![Канали одного з Things](docs/screenshots/openhab-03-thing-channels.png)
+
+![Items із поточними станами](docs/screenshots/openhab-04-items-states.png)
+
+![Sitemap у Basic UI](docs/screenshots/openhab-05-sitemap-basic-ui.png)
+
+![Список rules](docs/screenshots/openhab-06-rules.png)
+
+![Фрагмент openhab.log](docs/screenshots/openhab-07-log.png)
+
+Що видно і що не зійшлось. Thing «ESP32 теплиці» (Network binding) дивиться на 192.168.1.60, там нічого нема, тому `EspOnline` = OFF, а в лозі попередження «ESP32 не відповідає на ping»: так і має бути без плати. Thing «Виконавці» після старту лишився OFFLINE, поки я не опублікувала `status/online` ще раз: у цьому запуску повідомлення з'явилось на брокері раніше за підписку. Список Items і rules відповідає файлам у репозиторії (30 items, 13 rules), правила реально відпрацювали: у `FanLvl`, `WindowLvl` і `HeaterSw` змінились значення під час запуску.
 
 ## Симуляція у Wokwi
 
