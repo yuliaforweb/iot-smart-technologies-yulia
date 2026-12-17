@@ -6,3 +6,6 @@ secrets.h
 userdata/
 __pycache__/
 *.pyc
+Lab06/tls/certs/
+Lab06/broker/passwd
+Lab06/scripts/.secrets
