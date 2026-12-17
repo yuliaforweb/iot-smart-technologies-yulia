@@ -4,3 +4,5 @@ secrets.h
 *.key
 *.srl
 userdata/
+__pycache__/
+*.pyc
