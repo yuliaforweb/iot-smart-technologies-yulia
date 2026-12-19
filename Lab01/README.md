@@ -142,9 +142,11 @@ sequenceDiagram
 
 - ITU-T Y.2060, Overview of the Internet of Things: https://www.itu.int/rec/T-REC-Y.2060-201206-I (17.12.2026)
 - NIST IR 8259, Foundational Cybersecurity Activities for IoT Device Manufacturers: https://csrc.nist.gov/pubs/ir/8259/final (17.12.2026)
-- ENISA, Baseline Security Recommendations for IoT: https://www.enisa.europa.eu/publications/baseline-security-recommendations-for-iot (17.12.2026, сайт у момент перевірки віддавав обмеження за кількістю запитів, тож текст я детально не переглядала, взяла лише як орієнтир)
 - Настанови ЄС щодо належної практики дистрибуції лікарських засобів (2013/C 343/01): https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex:52013XC1123(01) (17.12.2026)
 - 21 CFR Part 11, електронні записи і підписи: https://www.ecfr.gov/current/title-21/chapter-I/subchapter-A/part-11 (17.12.2026)
 - Texas Instruments TMP117, цифровий датчик температури: https://www.ti.com/product/TMP117 (17.12.2026)
 - LoRa Alliance, про LoRaWAN (розглядала як альтернативу LTE-M): https://lora-alliance.org/about-lorawan/ (17.12.2026)
 - Mermaid, синтаксис діаграм: https://mermaid.js.org/syntax/flowchart.html (17.12.2026)
+
+## Декларація викоритання ШІ 
+Під час роботи користувалася ШІ (Claude) для структуризації, перевірки на помилки та як довідником
